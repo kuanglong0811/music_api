@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Music Player</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="./css/index.css">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#1db954',
+                        'primary-hover': '#1ed760',
+                        'primary-light': 'rgba(29, 185, 84, 0.1)',
+                        dark: {
+                            base: '#000000',
+                            surface: '#121212',
+                            elevated: '#242424',
+                            card: '#181818',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="overflow-hidden">
+    <div id="app" class="app">
+        <!-- 顶部导航栏 -->
+        <header class="topbar fixed top-0 left-0 right-0 z-50">
+            <!-- PC端导航 -->
+            <div class="topbar-pc">
+                <!-- 第一行：logo + 平台名 + 搜索框 + 主题 + 设置 -->
+                <div class="topbar-row-1 flex items-center justify-between h-14 px-4 pt-6">
+                    <div class="flex items-center gap-3">
+                        <div class="platform-logo w-10 h-10 rounded-full flex items-center justify-center cursor-pointer hover:scale-105 transition-transform overflow-hidden" id="platform-logo">
+                            <img src="./ico/WY.png" alt="网易云音乐" class="w-full h-full object-cover" id="platform-logo-img">
+                        </div>
+                        <h1 class="text-xl font-bold italic" id="platform-name">网易云音乐</h1>
+                    </div>
+                    
+                    <div class="flex-1 max-w-2xl relative mx-8" id="search-wrapper">
+                        <div class="search-container flex items-center gap-2 rounded-full px-4 py-2">
+                            <div class="search-tag text-sm cursor-pointer flex items-center gap-1 select-none" id="search-tag">
+                                <span id="search-tag-text">网易</span>
+                                <i class="fas fa-chevron-down text-xs ml-1"></i>
+                            </div>
+                            <input type="text" id="search-input" placeholder="搜索歌曲、歌手、歌单、专辑..." 
+                                class="flex-1 bg-transparent text-sm outline-none ml-2">
+                            <button class="search-btn transition-colors">
+                                <i class="fas fa-search"></i>
+                            </button>
+                        </div>
+                        
+                        <div class="search-settings-panel absolute left-0 right-0 mt-1 rounded-lg p-4 shadow-2xl hidden z-50" id="search-settings-panel">
+                            <div class="search-source-row flex items-center gap-2">
+                                <span class="text-xs whitespace-nowrap search-platform-label">搜索平台:</span>
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <button class="search-source-tag px-3 py-1 rounded-full text-xs cursor-pointer transition-colors" data-source="wy">网易</button>
+                                    <button class="search-source-tag px-3 py-1 rounded-full text-xs cursor-pointer transition-colors" data-source="kg">酷狗</button>
+                                    <button class="search-source-tag px-3 py-1 rounded-full text-xs cursor-pointer transition-colors" data-source="kw">酷我</button>
+                                    <button class="search-source-tag px-3 py-1 rounded-full text-xs cursor-pointer transition-colors" data-source="tx">QQ</button>
+                                    <button class="search-source-tag px-3 py-1 rounded-full text-xs cursor-pointer transition-colors" data-source="mg">咪咕</button>
+                                    <button class="search-source-tag px-3 py-1 rounded-full text-xs cursor-pointer transition-colors" data-source="qs">汽水</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="flex items-center gap-2">
+                        <button class="theme-btn w-10 h-10 rounded-full flex items-center justify-center transition-colors" id="theme-btn" title="切换主题">
+                            <i class="fas fa-moon text-lg" id="theme-icon"></i>
+                        </button>
+                        <button class="tool-btn w-10 h-10 rounded-full flex items-center justify-center transition-colors" id="tool-btn">
+                            <i class="fas fa-wrench text-lg"></i>
+                        </button>
+                    </div>
+                </div>
+                <!-- 第二行：Tab按钮 -->
+                <div class="topbar-row-2 flex justify-center pb-2">
+                    <div class="tab-nav-items flex items-center gap-1" id="topbar-tabs">
+                        <button class="tab-btn hidden" data-tab="search" id="search-tab-btn">
+                            <i class="fas fa-search"></i>
+                            <span class="tab-text">搜索</span>
+                        </button>
+                        <button class="tab-btn hidden" data-tab="parsed-songlist" id="songlist-tab-btn">
+                            <i class="fas fa-list-alt"></i>
+                            <span class="tab-text">歌单</span>
+                        </button>
+                        <button class="tab-btn active" data-tab="recommend">
+                            <i class="fas fa-th-large"></i>
+                            <span class="tab-text">推荐</span>
+                        </button>
+                        <button class="tab-btn" data-tab="leaderboard">
+                            <i class="fas fa-chart-bar"></i>
+                            <span class="tab-text">排行榜</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 移动端导航 -->
+            <div class="topbar-mobile">
+                <!-- 第一行：logo + 搜索框 -->
+                <div class="topbar-mobile-row-1 flex items-center gap-3 px-3 pt-3">
+                    <div class="platform-logo w-10 h-10 rounded-full flex items-center justify-center cursor-pointer hover:scale-105 transition-transform overflow-hidden flex-shrink-0" id="platform-logo-m">
+                        <img src="./ico/WY.png" alt="网易云音乐" class="w-full h-full object-cover" id="platform-logo-img-m">
+                    </div>
+                    <div class="search-container-m flex-1 flex items-center gap-2 rounded-full px-3 py-2 relative" id="search-wrapper-m">
+                        <div class="search-tag text-sm cursor-pointer flex items-center gap-1 select-none" id="search-tag-m">
+                            <span id="search-tag-text-m">网易</span>
+                            <i class="fas fa-chevron-down text-xs ml-1"></i>
+                        </div>
+                        <input type="text" id="search-input-m" placeholder="搜索歌曲、歌手..." 
+                            class="flex-1 bg-transparent text-sm outline-none ml-2">
+                        <button class="search-btn transition-colors" id="search-btn-m">
+                            <i class="fas fa-search"></i>
+                        </button>
+                        <div class="search-settings-panel absolute left-0 right-0 top-full mt-1 rounded-lg p-4 shadow-2xl hidden z-50" id="search-settings-panel-m">
+                            <div class="search-source-row flex items-center gap-2">
+                                <span class="text-xs whitespace-nowrap search-platform-label">搜索平台:</span>
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <button class="search-source-tag px-3 py-1 rounded-full text-xs cursor-pointer transition-colors" data-source="wy">网易</button>
+                                    <button class="search-source-tag px-3 py-1 rounded-full text-xs cursor-pointer transition-colors" data-source="kg">酷狗</button>
+                                    <button class="search-source-tag px-3 py-1 rounded-full text-xs cursor-pointer transition-colors" data-source="kw">酷我</button>
+                                    <button class="search-source-tag px-3 py-1 rounded-full text-xs cursor-pointer transition-colors" data-source="tx">QQ</button>
+                                    <button class="search-source-tag px-3 py-1 rounded-full text-xs cursor-pointer transition-colors" data-source="mg">咪咕</button>
+                                    <button class="search-source-tag px-3 py-1 rounded-full text-xs cursor-pointer transition-colors" data-source="qs">汽水</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <!-- 第二行：Tab按钮 + 主题 + 设置 -->
+                <div class="topbar-mobile-row-2 flex items-center justify-between px-3 pb-2">
+                    <div class="tab-nav-items-m flex items-center gap-1 flex-1 justify-center" id="topbar-tabs-m">
+                        <button class="tab-btn-m hidden" data-tab="search" id="search-tab-btn-m">
+                            <i class="fas fa-search"></i>
+                            <span class="tab-text-m">搜索</span>
+                        </button>
+                        <button class="tab-btn-m hidden" data-tab="parsed-songlist" id="songlist-tab-btn-m">
+                            <i class="fas fa-list-alt"></i>
+                            <span class="tab-text-m">歌单</span>
+                        </button>
+                        <button class="tab-btn-m active" data-tab="recommend">
+                            <i class="fas fa-th-large"></i>
+                            <span class="tab-text-m">推荐</span>
+                        </button>
+                        <button class="tab-btn-m" data-tab="leaderboard">
+                            <i class="fas fa-chart-bar"></i>
+                            <span class="tab-text-m">排行榜</span>
+                        </button>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button class="theme-btn-m w-9 h-9 rounded-full flex items-center justify-center" id="theme-btn-m" title="切换主题">
+                            <i class="fas fa-moon" id="theme-icon-m"></i>
+                        </button>
+                        <button class="tool-btn-m w-9 h-9 rounded-full flex items-center justify-center" id="tool-btn-m">
+                            <i class="fas fa-wrench"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- 主内容区 -->
+        <main class="main-content pb-24 h-full overflow-y-auto" id="main-content">
+            <div class="content-area px-6" id="content" style="padding: 48px 0;">
+                <!-- 推荐Tab -->
+                <div class="tab-content" id="tab-recommend" style="display:none">
+                    <div class="section-title fade-in flex items-center justify-between">
+                        <h2 class="text-2xl font-bold mb-4">推荐歌单</h2>
+                        <button class="recommend-parse-btn" onclick="document.getElementById('parse-songlist-modal-overlay').classList.remove('hidden')" title="解析歌单链接">
+                            <i class="fas fa-link"></i>
+                        </button>
+                    </div>
+                    <div id="recommend-body"></div>
+                </div>
+                <!-- 排行榜Tab -->
+                <div class="tab-content" id="tab-leaderboard" style="display:none">
+                    <div id="leaderboard-body"></div>
+                </div>
+                <!-- 搜索Tab -->
+                <div class="tab-content" id="tab-search" style="display:none">
+                    <div class="search-toolbar" id="search-toolbar">
+                        <div class="search-toolbar-inner">
+                            <div class="search-mode-btns">
+                                <button class="search-mode-btn active" id="mode-btn-song" onclick="switchSearchMode('song')">
+                                    <i class="fas fa-music"></i> 单曲
+                                </button>
+                                <button class="search-mode-btn" id="mode-btn-songlist" onclick="switchSearchMode('songlist')">
+                                    <i class="fas fa-list"></i> 歌单
+                                </button>
+                            </div>
+                            <div class="search-toolbar-actions" id="search-toolbar-actions">
+                                <button class="toolbar-action-btn" id="toolbar-playall" onclick="playAllSearch()"><i class="fas fa-play"></i> <span class="btn-text-full">播放全部</span><span class="btn-text-mobile">全部</span></button>
+                                <button class="toolbar-action-btn" id="toolbar-addto" onclick="addSelectedToPlaylist()"><i class="fas fa-plus"></i> <span class="btn-text-full">添加到</span><span class="btn-text-mobile">添加</span></button>
+                                <button class="toolbar-action-btn hidden" id="toolbar-resolve" onclick="resolveSelectedSonglist()"><i class="fas fa-layer-group"></i> <span class="btn-text-full">解析歌单</span><span class="btn-text-mobile">解析</span></button>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="search-body"></div>
+                    <div id="search-pagination"></div>
+                </div>
+                <!-- 歌单Tab：解析歌单结果展示 -->
+                <div class="tab-content" id="tab-parsed-songlist" style="display:none">
+                    <div class="search-toolbar" id="songlist-toolbar">
+                        <div class="search-toolbar-inner">
+                            <div class="songlist-toolbar-title">
+                                <i class="fas fa-list-alt"></i>
+                                <span>解析歌单</span>
+                            </div>
+                            <div class="search-toolbar-actions">
+                                <button class="toolbar-action-btn" id="songlist-playall" onclick="playAllSonglist()"><i class="fas fa-play"></i> <span class="btn-text-full">播放全部</span><span class="btn-text-mobile">全部</span></button>
+                                <button class="toolbar-action-btn" id="songlist-addto" onclick="addAllSonglistToPlaylist()"><i class="fas fa-plus"></i> <span class="btn-text-full">添加到列表</span><span class="btn-text-mobile">添加</span></button>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="songlist-body"></div>
+                </div>
+                <!-- 空状态/加载 -->
+                <div class="tab-content" id="tab-loading" style="display:none">
+                    <div class="loading"><div class="spinner"></div></div>
+                </div>
+                <div class="tab-content" id="tab-empty" style="display:none">
+                    <div class="empty"><i class="fas fa-exclamation-circle text-6xl mb-4"></i><p id="empty-msg">暂无数据</p></div>
+                </div>
+            </div>
+        </main>
+
+        <!-- 回到顶部按钮 -->
+        <button class="back-to-top" id="back-to-top" title="回到顶部">
+            <i class="fas fa-chevron-up"></i>
+        </button>
+
+        <!-- 底部播放栏 -->
+        <footer class="player-bar fixed bottom-0 left-0 right-0 z-[80]">
+            <!-- PC端播放栏 -->
+            <div class="player-content-pc h-full flex items-center px-10vw gap-4">
+                <!-- 歌曲信息 -->
+                <div class="player-track flex items-center gap-3 w-80">
+                    <div class="track-cover w-14 h-14 rounded-md overflow-hidden flex items-center justify-center relative cursor-pointer" id="track-cover-wrap" onclick="toggleFullscreenPlayer(true)">
+                        <img id="player-cover-img" src="" alt="" class="w-full h-full object-cover hidden">
+                        <i class="fas fa-music text-2xl img-placeholder-icon" id="player-cover-placeholder"></i>
+                        <div class="track-cover-expand absolute inset-0 flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity">
+                            <i class="fas fa-chevron-up text-lg" id="cover-expand-icon"></i>
+                        </div>
+                    </div>
+                    <div class="track-info flex-1 min-w-0">
+                        <h4 class="track-title font-medium truncate" id="player-song">未播放</h4>
+                        <p class="track-artist text-sm truncate" id="player-singer">选择一首歌曲开始</p>
+                        <div class="track-progress flex items-center gap-2 mt-1">
+                            <span class="progress-time text-xs tabular-nums" id="time-cur">0:00</span>
+                            <div class="progress-bar-mini flex-1 h-1 rounded-full cursor-pointer group" id="progress-bar-mini">
+                                <div class="h-full bg-primary rounded-full relative" id="progress-fill" style="width:0%">
+                                    <div class="absolute right-0 top-1/2 -translate-y-1/2 w-2.5 h-2.5 bg-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                                </div>
+                            </div>
+                            <span class="progress-time text-xs tabular-nums" id="time-total">0:00</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 播放控制 -->
+                <div class="player-controls flex-1 flex flex-col items-center gap-1">
+                    <p class="player-lyric-line text-sm truncate max-w-md" id="player-lyric-line">&nbsp;</p>
+                    <div class="flex items-center gap-4">
+                        <button class="control-btn" id="btn-mode" title="顺序播放">
+                            <i class="fas fa-repeat"></i>
+                        </button>
+                        <button class="control-btn" id="btn-prev" title="上一首">
+                            <i class="fas fa-step-backward text-xl"></i>
+                        </button>
+                        <button class="control-btn play-btn w-10 h-10 rounded-full flex items-center justify-center hover:scale-105 transition-transform" id="btn-play">
+                            <i class="fas fa-play text-lg"></i>
+                            <i class="fas fa-pause text-lg hidden"></i>
+                        </button>
+                        <button class="control-btn" id="btn-next" title="下一首">
+                            <i class="fas fa-step-forward text-xl"></i>
+                        </button>
+                        <button class="control-btn" id="btn-playlist" title="播放列表">
+                            <i class="fas fa-list"></i>
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- 右侧控制 -->
+                <div class="player-actions flex items-center gap-3">
+                    <div class="volume-control flex items-center gap-2">
+                        <button class="control-btn" id="btn-volume" title="音量">
+                            <i class="fas fa-volume-high"></i>
+                        </button>
+                        <input type="range" min="0" max="100" value="80" class="volume-slider" id="volume-slider">
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 移动端播放栏 -->
+            <div class="player-content-mobile hidden flex-row items-center px-3 gap-3">
+                <!-- 左侧封面 -->
+                <div class="track-cover w-20 h-20 rounded-md overflow-hidden flex items-center justify-center relative cursor-pointer flex-shrink-0" onclick="toggleFullscreenPlayer(true)">
+                    <img id="player-cover-img-m" src="" alt="" class="w-full h-full object-cover hidden">
+                    <i class="fas fa-music text-2xl img-placeholder-icon" id="player-cover-placeholder-m"></i>
+                </div>
+                <!-- 右侧内容 -->
+                <div class="flex-1 min-w-0 flex flex-col gap-1">
+                    <!-- 第一行：歌曲名 -->
+                    <h4 class="track-title font-medium truncate text-sm" id="player-song-m">未播放</h4>
+                    <!-- 第二行：进度条 -->
+                    <div class="track-progress flex items-center gap-2">
+                        <span class="progress-time text-xs tabular-nums" id="time-cur-m">0:00</span>
+                        <div class="progress-bar-mini flex-1 h-1 rounded-full cursor-pointer" id="progress-bar-mini-m">
+                            <div class="h-full bg-primary rounded-full" id="progress-fill-m" style="width:0%"></div>
+                        </div>
+                        <span class="progress-time text-xs tabular-nums" id="time-total-m">0:00</span>
+                    </div>
+                    <!-- 第三行：控制按钮 -->
+                    <div class="flex items-center justify-center gap-2">
+                        <button class="control-btn control-btn-m" id="btn-mode-m" title="顺序播放">
+                            <i class="fas fa-repeat text-sm"></i>
+                        </button>
+                        <button class="control-btn control-btn-m" id="btn-prev-m" title="上一首">
+                            <i class="fas fa-step-backward text-sm"></i>
+                        </button>
+                        <button class="control-btn control-btn-m play-btn-m w-8 h-8 rounded-full flex items-center justify-center" id="btn-play-m">
+                            <i class="fas fa-play text-sm"></i>
+                            <i class="fas fa-pause text-sm hidden"></i>
+                        </button>
+                        <button class="control-btn control-btn-m" id="btn-next-m" title="下一首">
+                            <i class="fas fa-step-forward text-sm"></i>
+                        </button>
+                        <button class="control-btn control-btn-m" id="btn-playlist-m" title="播放列表">
+                            <i class="fas fa-list text-sm"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </footer>
+
+        <!-- 全屏播放界面 -->
+        <div class="fullscreen-player fixed inset-0 z-[60] hidden" id="fullscreen-player" style="bottom:80px">
+            <div class="fs-player-bg absolute inset-0"></div>
+            <div class="fs-player-content relative z-10 h-full flex flex-col">
+                <!-- 主体内容 -->
+                <div class="fs-player-main flex-1 flex items-center justify-center px-8 gap-16">
+                    <!-- 左侧：封面 + 歌曲信息 -->
+                    <div class="fs-left flex flex-col items-center gap-6 w-[480px]">
+                        <div class="fs-cover-wrap">
+                            <div class="fs-cover" onclick="closeFullscreenPlayer()">
+                                <img id="fs-cover-img" src="" alt="" class="w-full h-full object-cover rounded-2xl">
+                                <div class="fs-cover-overlay">
+                                    <i class="fas fa-chevron-down text-white text-3xl"></i>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="fs-track-info text-center">
+                            <h2 class="fs-track-title" id="fs-song-name">未播放</h2>
+                            <p class="fs-track-artist" id="fs-song-singer">选择一首歌曲开始</p>
+                        </div>
+                    </div>
+                    <!-- 右侧：歌词 -->
+                    <div class="fs-right flex-1 h-full max-h-[70vh] relative">
+                        <!-- 移动端歌曲信息栏（PC端隐藏） -->
+                        <div class="fs-mobile-track-info hidden">
+                            <h2 class="fs-mobile-track-title" id="fs-song-name-m">未播放</h2>
+                            <p class="fs-mobile-track-artist" id="fs-song-singer-m">选择一首歌曲开始</p>
+                        </div>
+                        <div class="fs-lyric-body overflow-y-auto h-full" id="fs-lyric-body">
+                            <div class="text-center lyric-placeholder mt-20">暂无歌词</div>
+                        </div>
+                    </div>
+                </div>
+                <!-- 全屏播放器浮动设置按钮：右上角 -->
+                <button class="fs-settings-float-btn" onclick="toggleLyricSettings()" title="歌词设置">
+                    <i class="fas fa-cog"></i>
+                </button>
+                <!-- 歌词设置面板：贴附底部播放栏居中 -->
+                <div class="fs-lyric-settings-panel hidden" id="fs-lyric-settings-panel">
+                    <div class="flex items-center justify-between mb-3">
+                        <h4 class="text-sm font-semibold">歌词设置</h4>
+                        <button class="fs-settings-close-btn" onclick="document.getElementById('fs-lyric-settings-panel').classList.add('hidden')">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                    <div class="fs-setting-item">
+                        <label>字号</label>
+                        <div class="fs-setting-options" id="lyric-font-size-options">
+                            <button class="fs-setting-opt" data-value="small" onclick="setLyricFontSize('small')">小</button>
+                            <button class="fs-setting-opt active" data-value="medium" onclick="setLyricFontSize('medium')">中</button>
+                            <button class="fs-setting-opt" data-value="large" onclick="setLyricFontSize('large')">大</button>
+                        </div>
+                    </div>
+                    <div class="fs-setting-item">
+                        <label>高亮颜色</label>
+                        <div class="fs-setting-options" id="lyric-color-options">
+                            <button class="fs-color-opt active" data-value="#1db954" style="background:#1db954" onclick="setLyricColor('#1db954')"></button>
+                            <button class="fs-color-opt" data-value="#1e90ff" style="background:#1e90ff" onclick="setLyricColor('#1e90ff')"></button>
+                            <button class="fs-color-opt" data-value="#ff6b6b" style="background:#ff6b6b" onclick="setLyricColor('#ff6b6b')"></button>
+                            <button class="fs-color-opt" data-value="#ffd93d" style="background:#ffd93d" onclick="setLyricColor('#ffd93d')"></button>
+                            <button class="fs-color-opt" data-value="#ffffff" style="background:#ffffff" onclick="setLyricColor('#ffffff')"></button>
+                        </div>
+                    </div>
+                    <div class="fs-setting-item">
+                        <label>翻译</label>
+                        <div class="fs-setting-options">
+                            <button class="fs-setting-opt active" id="lyric-trans-on" onclick="setLyricTrans(true)">显示</button>
+                            <button class="fs-setting-opt" id="lyric-trans-off" onclick="setLyricTrans(false)">隐藏</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="modal-overlay fixed inset-0 bg-black/50 hidden z-50" id="modal-overlay">
+        <div class="modal-content absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-lg p-6 w-96 shadow-2xl">
+            <div class="modal-header flex items-center justify-between mb-6">
+                <h3 class="text-xl font-bold">工具设置</h3>
+                <button class="modal-close" id="modal-close">
+                    <i class="fas fa-times text-xl"></i>
+                </button>
+            </div>
+            
+            <div class="modal-body space-y-4">
+                <!-- 自动代理 -->
+                <div class="flex items-center justify-between p-4 modal-card rounded-lg">
+                    <div class="flex items-center gap-3">
+                        <i class="fas fa-globe text-primary text-xl"></i>
+                        <span class="font-medium">自动代理</span>
+                    </div>
+                    <label class="relative inline-flex items-center cursor-pointer">
+                        <input type="checkbox" id="proxy-checkbox" class="sr-only peer">
+                        <div class="w-11 h-6 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary toggle-track"></div>
+                    </label>
+                </div>
+                
+                <!-- API 调试 -->
+                <button class="w-full p-4 modal-card rounded-lg flex items-center gap-3 modal-card-hover transition-colors" onclick="window.open('../api-debug.html', '_blank')">
+                    <i class="fas fa-code text-primary text-xl"></i>
+                    <span class="font-medium">API 调试</span>
+                </button>
+                
+                <!-- 脚本管理 -->
+                <button class="w-full p-4 modal-card rounded-lg flex items-center gap-3 modal-card-hover transition-colors" onclick="window.open('../Script.html', '_blank')">
+                    <i class="fas fa-file-code text-primary text-xl"></i>
+                    <span class="font-medium">脚本管理</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 平台选择模态框 -->
+    <div class="modal-overlay fixed inset-0 bg-black/50 hidden z-50" id="platform-modal-overlay">
+        <div class="modal-content absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-lg p-6 w-[92vw] max-w-[520px] shadow-2xl">
+            <div class="modal-header flex items-center justify-between mb-6">
+                <h3 class="text-xl font-bold">选择主页平台</h3>
+                <button class="modal-close" id="platform-modal-close">
+                    <i class="fas fa-times text-xl"></i>
+                </button>
+            </div>
+            
+            <div class="modal-body">
+                <div class="grid grid-cols-2 gap-4" id="platform-grid">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 歌单解析模态框 -->
+    <div class="modal-overlay fixed inset-0 bg-black/50 hidden z-50" id="parse-songlist-modal-overlay">
+        <div class="modal-content absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-lg p-6 w-96 shadow-2xl">
+            <div class="modal-header flex items-center justify-between mb-6">
+                <h3 class="text-xl font-bold">输入链接解析歌单</h3>
+                <button class="modal-close" id="parse-songlist-modal-close">
+                    <i class="fas fa-times text-xl"></i>
+                </button>
+            </div>
+            
+            <div class="modal-body space-y-4">
+                <input type="text" id="parse-songlist-input" class="w-full px-4 py-3 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary" placeholder="请输入歌单链接">
+                <button class="w-full py-3 bg-primary text-white font-semibold rounded-lg hover:bg-opacity-90 transition-colors" id="parse-songlist-confirm-btn">确认解析</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 清空播放列表确认模态框 -->
+    <div class="modal-overlay fixed inset-0 bg-black/50 hidden z-[80]" id="clear-playlist-modal-overlay">
+        <div class="modal-content absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-lg p-6 w-80 shadow-2xl">
+            <div class="text-center mb-6">
+                <div class="w-14 h-14 rounded-full bg-red-500/10 flex items-center justify-center mx-auto mb-4">
+                    <i class="fas fa-trash-alt text-red-500 text-xl"></i>
+                </div>
+                <h3 class="text-lg font-bold mb-2">清空播放列表</h3>
+                <p class="text-sm text-gray-400">确定要清空所有 <span id="clear-pl-count" class="text-primary font-semibold">0</span> 首歌曲吗？此操作无法撤销。</p>
+            </div>
+            <div class="flex gap-3">
+                <button class="flex-1 py-2.5 rounded-lg text-sm font-medium transition-colors" style="background:var(--bg-card);color:var(--text-base)" id="clear-pl-cancel-btn">取消</button>
+                <button class="flex-1 py-2.5 rounded-lg text-sm font-medium bg-red-500 text-white hover:bg-red-600 transition-colors" id="clear-pl-confirm-btn">确认清空</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 播放列表遮罩 -->
+    <div class="playlist-overlay fixed inset-0 bg-black/40 z-[65] hidden" id="playlist-overlay" onclick="closePlaylistPanel()"></div>
+
+    <!-- 播放列表侧边栏 -->
+    <div class="playlist-panel fixed top-0 right-0 w-80 transform translate-x-full transition-transform z-[75]">
+        <div class="p-4 playlist-header flex items-center justify-between">
+            <h3 class="font-bold text-lg">播放列表 (<span id="pl-count">0</span>)</h3>
+            <div class="flex items-center" style="gap: 36px;">
+                <button class="playlist-clear" id="playlist-clear-btn" onclick="clearPlaylistConfirm()" title="清空播放列表">
+                    <i class="fas fa-trash-alt"></i>
+                </button>
+                <button class="playlist-close">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+        </div>
+        <div class="playlist-body overflow-y-auto p-2" id="playlist-body"></div>
+    </div>
+
+    <!-- 可视化面板 -->
+    <div class="visualizer-panel fixed inset-0 hidden z-50">
+        <div class="absolute top-4 right-4">
+            <button class="visualizer-close rounded-full p-3">
+                <i class="fas fa-times text-xl"></i>
+            </button>
+        </div>
+        <canvas id="visualizer-canvas" class="w-full h-full"></canvas>
+    </div>
+
+    <audio id="audio" preload="auto"></audio>
+    <script src="./js/index.js"></script>
+</body>
+</html>

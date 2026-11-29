@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>API 调试</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔧</text></svg>">
+    <style>
+        :root {
+            --bg: #0f0f0f;
+            --bg2: #1a1a1a;
+            --bg3: #252525;
+            --bg4: #2f2f2f;
+            --text: #e8e8e8;
+            --text2: #999;
+            --text3: #666;
+            --accent: #1db954;
+            --accent2: #1ed760;
+            --red: #e74c3c;
+            --border: #333;
+            --radius: 12px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: var(--bg2);
+            border-radius: var(--radius);
+            padding: 20px;
+            margin-bottom: 20px;
+            border: 1px solid var(--border);
+        }
+
+        .header h1 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--accent);
+            margin-bottom: 8px;
+        }
+
+        .header p {
+            font-size: 0.875rem;
+            color: var(--text3);
+        }
+
+        .tabs {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+
+        .tab-btn {
+            padding: 10px 16px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: var(--bg3);
+            color: var(--text2);
+            font-size: 0.8125rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+
+        .tab-btn:hover {
+            border-color: var(--accent);
+            color: var(--text);
+            background: var(--bg4);
+        }
+
+        .tab-btn.active {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: #fff;
+        }
+
+        .tab-content {
+            display: none;
+            background: var(--bg2);
+            border-radius: var(--radius);
+            padding: 20px;
+            border: 1px solid var(--border);
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .api-info {
+            background: var(--bg3);
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 20px;
+        }
+
+        .api-info h3 {
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--accent);
+            margin-bottom: 8px;
+        }
+
+        .api-info p {
+            font-size: 0.8125rem;
+            color: var(--text2);
+            line-height: 1.6;
+        }
+
+        .api-method {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            margin-right: 8px;
+        }
+
+        .api-method.get { background: #dbeafe; color: #2563eb; }
+        .api-method.post { background: #dcfce7; color: #16a34a; }
+        .api-method.put { background: #fef9c3; color: #a16207; }
+        .api-method.delete { background: #fee2e2; color: #dc2626; }
+
+        .api-path {
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: var(--text);
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 0.8125rem;
+            font-weight: 600;
+            color: var(--text2);
+            margin-bottom: 6px;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 10px 14px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: var(--bg3);
+            color: var(--text);
+            font-size: 0.875rem;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            border-color: var(--accent);
+        }
+
+        .form-group textarea {
+            min-height: 100px;
+            resize: vertical;
+            font-family: monospace;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 12px;
+        }
+
+        .btn {
+            padding: 10px 24px;
+            border-radius: 8px;
+            border: none;
+            background: var(--accent);
+            color: #fff;
+            font-size: 0.875rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn:hover {
+            background: var(--accent2);
+            transform: translateY(-1px);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .response-section {
+            margin-top: 20px;
+        }
+
+        .response-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-bottom: 12px;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 12px;
+        }
+
+        .response-title {
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: var(--text2);
+        }
+
+        .response-meta {
+            font-size: 0.75rem;
+            color: var(--text3);
+        }
+
+        .response-body {
+            background: var(--bg3);
+            border-radius: 8px;
+            padding: 16px;
+            max-height: 500px;
+            overflow-y: auto;
+        }
+
+        .response-body pre {
+            margin: 0;
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 0.8125rem;
+            line-height: 1.6;
+            color: var(--text);
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
+
+        .required {
+            color: var(--red);
+            margin-left: 4px;
+        }
+
+        .param-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 12px;
+            font-size: 0.8125rem;
+        }
+
+        .param-table th,
+        .param-table td {
+            padding: 8px 12px;
+            border: 1px solid var(--border);
+            text-align: left;
+        }
+
+        .param-table th {
+            background: var(--bg4);
+            color: var(--text2);
+            font-weight: 600;
+        }
+
+        .param-table td {
+            color: var(--text);
+        }
+
+        .loading {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--text3);
+            font-size: 0.8125rem;
+        }
+
+        .loading::before {
+            content: '';
+            width: 16px;
+            height: 16px;
+            border: 2px solid var(--bg4);
+            border-top-color: var(--accent);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔧 API 调试</h1>
+        </div>
+
+        <div class="tabs" id="tabs"></div>
+        <div id="tabContents"></div>
+    </div>
+
+    <script>
+        const API_BASE = '/api/music';
+        
+        const apis = [
+            {
+                id: 'search',
+                name: '🔍 音乐搜索',
+                method: 'GET',
+                path: '/search',
+                desc: '搜索歌曲，支持关键词、分页和数量限制',
+                params: [
+                    { name: 'source', required: true, desc: '音乐源', type: 'select', options: ['kw', 'kg', 'tx', 'wy', 'mg', 'qs'] },
+                    { name: 'keyword', required: true, desc: '搜索关键词', type: 'text', placeholder: '周杰伦' },
+                    { name: 'page', required: false, desc: '页码，默认 1', type: 'number', value: 1 },
+                    { name: 'limit', required: false, desc: '每页数量，默认 30', type: 'number', value: 30 }
+                ]
+            },
+            {
+                id: 'music-url',
+                name: '🎵 播放链接',
+                method: 'GET',
+                path: '/music-url',
+                desc: '获取歌曲播放链接，支持音质选择',
+                params: [
+                    { name: 'source', required: true, desc: '音乐源', type: 'select', options: ['kw', 'kg', 'tx', 'wy', 'mg', 'qs'] },
+                    { name: 'songmid', required: true, desc: '歌曲 ID', type: 'text', placeholder: '歌曲 ID' },
+                    { name: 'quality', required: false, desc: '音质', type: 'select', options: ['128k', '320k', 'flac', 'flac24bit'], value: '128k' }
+                ]
+            },
+            {
+                id: 'lyric',
+                name: '📝 歌词',
+                method: 'GET',
+                path: '/lyric',
+                desc: '获取歌曲歌词，支持多种歌词格式',
+                params: [
+                    { name: 'source', required: true, desc: '音乐源', type: 'select', options: ['kw', 'kg', 'tx', 'wy', 'mg', 'qs'] },
+                    { name: 'songmid', required: true, desc: '歌曲 ID', type: 'text', placeholder: '歌曲 ID' },
+                    { name: 'name', required: false, desc: '歌曲名称', type: 'text' },
+                    { name: 'singer', required: false, desc: '歌手名', type: 'text' },
+                    { name: 'hash', required: false, desc: '歌曲 hash（酷狗专用）', type: 'text' }
+                ]
+            },
+            {
+                id: 'leaderboard',
+                name: '🏆 排行榜',
+                method: 'GET',
+                path: '/leaderboard',
+                desc: '获取音乐排行榜列表',
+                params: [
+                    { name: 'source', required: true, desc: '音乐源', type: 'select', options: ['kw', 'kg', 'tx', 'wy', 'mg', 'qs'] }
+                ]
+            },
+            {
+                id: 'leaderboard-detail',
+                name: '🏆 排行榜详情',
+                method: 'GET',
+                path: '/leaderboard/detail',
+                desc: '获取指定排行榜的歌曲列表',
+                params: [
+                    { name: 'source', required: true, desc: '音乐源', type: 'select', options: ['kw', 'kg', 'tx', 'wy', 'mg', 'qs'] },
+                    { name: 'bangid', required: true, desc: '排行榜 ID', type: 'text', placeholder: '排行榜 ID' },
+                    { name: 'page', required: false, desc: '页码', type: 'number', value: 1 }
+                ]
+            },
+            {
+                id: 'songlist',
+                name: '🎼 歌单列表',
+                method: 'GET',
+                path: '/songlist',
+                desc: '获取推荐歌单列表',
+                params: [
+                    { name: 'source', required: true, desc: '音乐源', type: 'select', options: ['kw', 'kg', 'tx', 'wy', 'mg', 'qs'] },
+                    { name: 'sortId', required: false, desc: '排序方式', type: 'text', value: 'hot' },
+                    { name: 'tagId', required: false, desc: '标签 ID', type: 'text' },
+                    { name: 'page', required: false, desc: '页码', type: 'number', value: 1 }
+                ]
+            },
+            {
+                id: 'songlist-detail',
+                name: '🎼 歌单详情',
+                method: 'GET',
+                path: '/songlist/detail',
+                desc: '获取指定歌单的歌曲列表',
+                params: [
+                    { name: 'source', required: true, desc: '音乐源', type: 'select', options: ['kw', 'kg', 'tx', 'wy', 'mg', 'qs'] },
+                    { name: 'id', required: true, desc: '歌单 ID', type: 'text', placeholder: '歌单 ID' },
+                    { name: 'page', required: false, desc: '页码', type: 'number', value: 1 }
+                ]
+            },
+            {
+                id: 'songlist-tags',
+                name: '🏷️ 歌单标签',
+                method: 'GET',
+                path: '/songlist/tags',
+                desc: '获取歌单标签列表',
+                params: [
+                    { name: 'source', required: true, desc: '音乐源', type: 'select', options: ['kw', 'kg', 'tx', 'wy', 'mg', 'qs'] }
+                ]
+            },
+            {
+                id: 'songlist-search',
+                name: '🔍 歌单搜索',
+                method: 'GET',
+                path: '/songlist/search',
+                desc: '搜索歌单',
+                params: [
+                    { name: 'source', required: true, desc: '音乐源', type: 'select', options: ['kw', 'kg', 'tx', 'wy', 'mg', 'qs'] },
+                    { name: 'keyword', required: true, desc: '搜索关键词', type: 'text', placeholder: '歌单名称' },
+                    { name: 'page', required: false, desc: '页码', type: 'number', value: 1 },
+                    { name: 'limit', required: false, desc: '每页数量', type: 'number', value: 20 }
+                ]
+            },
+            {
+                id: 'hot-search',
+                name: '🔥 热搜',
+                method: 'GET',
+                path: '/hot-search',
+                desc: '获取热门搜索关键词',
+                params: [
+                    { name: 'source', required: true, desc: '音乐源', type: 'select', options: ['kw', 'kg', 'tx', 'wy', 'mg', 'qs'] }
+                ]
+            },
+            {
+                id: 'tip-search',
+                name: '💡 搜索提示',
+                method: 'GET',
+                path: '/tip-search',
+                desc: '获取搜索建议',
+                params: [
+                    { name: 'source', required: true, desc: '音乐源', type: 'select', options: ['kw', 'kg', 'tx', 'wy', 'mg', 'qs'] },
+                    { name: 'keyword', required: true, desc: '搜索关键词', type: 'text', placeholder: '周' }
+                ]
+            },
+            {
+                id: 'comment',
+                name: '💬 评论',
+                method: 'GET',
+                path: '/comment',
+                desc: '获取歌曲评论',
+                params: [
+                    { name: 'source', required: true, desc: '音乐源', type: 'select', options: ['kw', 'kg', 'tx', 'wy', 'mg', 'qs'] },
+                    { name: 'songmid', required: true, desc: '歌曲 ID', type: 'text', placeholder: '歌曲 ID' },
+                    { name: 'page', required: false, desc: '页码', type: 'number', value: 1 },
+                    { name: 'limit', required: false, desc: '每页数量', type: 'number', value: 20 }
+                ]
+            },
+            {
+                id: 'comment-hot',
+                name: '🔥 热门评论',
+                method: 'GET',
+                path: '/comment/hot',
+                desc: '获取歌曲热门评论',
+                params: [
+                    { name: 'source', required: true, desc: '音乐源', type: 'select', options: ['kw', 'kg', 'tx', 'wy', 'mg', 'qs'] },
+                    { name: 'songmid', required: true, desc: '歌曲 ID', type: 'text', placeholder: '歌曲 ID' },
+                    { name: 'page', required: false, desc: '页码', type: 'number', value: 1 },
+                    { name: 'limit', required: false, desc: '每页数量', type: 'number', value: 100 }
+                ]
+            },
+            {
+                id: 'sources',
+                name: '📋 可用规则',
+                method: 'GET',
+                path: '/sources',
+                desc: '获取所有可用的音乐规则列表',
+                params: []
+            }
+        ];
+
+        function createTabs() {
+            const tabsContainer = document.getElementById('tabs');
+            tabsContainer.innerHTML = apis.map((api, index) => 
+                `<button class="tab-btn ${index === 0 ? 'active' : ''}" data-tab="${api.id}">${api.name}</button>`
+            ).join('');
+
+            tabsContainer.addEventListener('click', (e) => {
+                const tabBtn = e.target.closest('.tab-btn');
+                if (!tabBtn) return;
+                
+                document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+                tabBtn.classList.add('active');
+                
+                showTab(tabBtn.dataset.tab);
+            });
+        }
+
+        function showTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+            const content = document.getElementById(`content-${tabId}`);
+            if (content) content.classList.add('active');
+        }
+
+        function createTabContents() {
+            const container = document.getElementById('tabContents');
+            container.innerHTML = apis.map((api, index) => `
+                <div class="tab-content ${index === 0 ? 'active' : ''}" id="content-${api.id}">
+                    <div class="api-info">
+                        <h3>
+                            <span class="api-method ${api.method.toLowerCase()}">${api.method}</span>
+                            <span class="api-path">${API_BASE}${api.path}</span>
+                        </h3>
+                        <p>${api.desc}</p>
+                        ${api.params.length > 0 ? `
+                            <table class="param-table">
+                                <thead>
+                                    <tr>
+                                        <th>参数名</th>
+                                        <th>必填</th>
+                                        <th>说明</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    ${api.params.map(p => `
+                                        <tr>
+                                            <td><code>${p.name}</code></td>
+                                            <td>${p.required ? '<span class="required">是</span>' : '否'}</td>
+                                            <td>${p.desc}</td>
+                                        </tr>
+                                    `).join('')}
+                                </tbody>
+                            </table>
+                        ` : ''}
+                    </div>
+
+                    <div class="form-section">
+                        <h3 style="font-size: 1rem; margin-bottom: 16px; color: var(--text2);">请求参数</h3>
+                        <form id="form-${api.id}" onsubmit="return false;">
+                            ${api.params.length > 0 ? `
+                                <div class="form-row">
+                                    ${api.params.map(p => `
+                                        <div class="form-group">
+                                            <label>${p.name}${p.required ? '<span class="required">*</span>' : ''}</label>
+                                            ${createInput(p)}
+                                        </div>
+                                    `).join('')}
+                                </div>
+                            ` : ''}
+                            <button class="btn" onclick="sendRequest('${api.id}')">发送请求</button>
+                        </form>
+                    </div>
+
+                    <div class="response-section" id="response-${api.id}" style="display: none;">
+                        <div class="response-header">
+                            <div class="response-title">响应结果</div>
+                            <div class="response-meta" id="meta-${api.id}"></div>
+                        </div>
+                        <div class="response-body">
+                            <pre id="body-${api.id}"></pre>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function createInput(param) {
+            if (param.type === 'select') {
+                return `<select name="${param.name}">
+                    ${param.options.map(opt => `<option value="${opt}" ${param.value === opt ? 'selected' : ''}>${opt}</option>`).join('')}
+                </select>`;
+            }
+            return `<input type="${param.type}" name="${param.name}" placeholder="${param.placeholder || ''}" value="${param.value || ''}">`;
+        }
+
+        async function sendRequest(apiId) {
+            const api = apis.find(a => a.id === apiId);
+            if (!api) return;
+
+            const form = document.getElementById(`form-${apiId}`);
+            const formData = new FormData(form);
+            const params = new URLSearchParams();
+            
+            for (const [key, value] of formData.entries()) {
+                if (value) params.append(key, value);
+            }
+
+            const queryString = params.toString();
+            const url = `${API_BASE}${api.path}${queryString ? '?' + queryString : ''}`;
+            
+            const responseSection = document.getElementById(`response-${apiId}`);
+            const metaEl = document.getElementById(`meta-${apiId}`);
+            const bodyEl = document.getElementById(`body-${apiId}`);
+            
+            responseSection.style.display = 'block';
+            metaEl.innerHTML = '<div class="loading">请求中...</div>';
+            bodyEl.textContent = '';
+
+            const startTime = Date.now();
+            
+            try {
+                const res = await fetch(url);
+                const duration = Date.now() - startTime;
+                const data = await res.json();
+                
+                metaEl.textContent = `${api.method} ${url} — ${res.status} (${duration}ms)`;
+                bodyEl.textContent = JSON.stringify(data, null, 2);
+            } catch (error) {
+                const duration = Date.now() - startTime;
+                metaEl.textContent = `${api.method} ${url} — 请求失败 (${duration}ms)`;
+                bodyEl.textContent = `错误：${error.message}`;
+            }
+        }
+
+        // 初始化
+        createTabs();
+        createTabContents();
+    </script>
+</body>
+</html>
